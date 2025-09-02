@@ -1,0 +1,122 @@
+# Git+A2A Orchestrator Configuration
+# Production-ready configuration for multi-agent orchestration
+
+git:
+  repo_path: "."
+  default_branch: main
+  remote_url: null
+  lfs_enabled: false
+  lfs_threshold_mb: 10
+
+a2a:
+  registry_url: "https://registry.a2a.dev"
+  api_key: "${A2A_API_KEY}"
+  jwt_secret: "${A2A_JWT_SECRET}"
+  enable_websocket: true
+  connection_timeout: 30
+  max_retries: 3
+  retry_delay: 1.0
+
+agents:
+  registry:
+    # Qodo CLI Agent - Available and ready
+    - id: qodo-cli
+      name: "Qodo CLI"
+      description: "Qodo CLI for testing and code review"
+      version: "1.0.0"
+      type: cli
+      capabilities: ["test", "review"]
+      endpoints:
+        execute: "cli://qodo"
+        health: "cli://qodo --version"
+      max_concurrent_tasks: 2
+      timeout_seconds: 1800
+      cost_per_task: 0.005
+      command: "qodo"
+      working_dir: "."
+      enabled: true
+
+    # Claude Code API Agent - Available
+    - id: claude-code
+      name: "Claude Code"
+      description: "Claude Code for code generation and architecture"
+      version: "1.0.0"
+      type: api
+      capabilities: ["generate", "architecture"]
+      endpoints:
+        execute: "https://api.anthropic.com/v1/messages"
+        health: "https://api.anthropic.com/v1/health"
+      max_concurrent_tasks: 3
+      timeout_seconds: 1800
+      cost_per_task: 0.01
+      api_endpoint: "https://api.anthropic.com/v1/messages"
+      auth_token: "${ANTHROPIC_API_KEY}"
+      enabled: true
+
+    # Gemini Agent - Placeholder (can be enabled when available)
+    - id: gemini-cli
+      name: "Gemini CLI"
+      description: "Gemini for architecture planning and code generation"
+      version: "1.0.0"
+      type: api
+      capabilities: ["architecture", "generate"]
+      endpoints:
+        execute: "https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent"
+        health: "https://generativelanguage.googleapis.com/v1beta/models"
+      max_concurrent_tasks: 2
+      timeout_seconds: 1800
+      cost_per_task: 0.005
+      api_endpoint: "https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent"
+      auth_token: "${GEMINI_API_KEY}"
+      enabled: false
+
+orchestration:
+  max_parallel_tasks: 5
+  task_timeout: 1800
+  default_strategy: first_valid
+  consensus_threshold: 2
+  circuit_breaker_enabled: true
+  failure_threshold: 3
+  recovery_timeout: 300
+  budget_per_task: 5.00
+  monthly_budget: 1000.00
+
+  strategies:
+    first_valid:
+      description: "First passing solution wins"
+      git_strategy: "ours"
+
+    combine_all:
+      description: "Merge all solutions"
+      git_strategy: "octopus"
+
+    quality_weighted:
+      description: "Merge based on test scores"
+      git_strategy: "recursive -X theirs"
+
+logging:
+  level: INFO
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file_path: "logs/orchestrator.log"
+  max_file_size_mb: 10
+  backup_count: 5
+  structured: true
+  log_correlation_id: true
+
+monitoring:
+  enabled: true
+  metrics_port: 9090
+  health_check_port: 8080
+  tracing_enabled: false
+  jaeger_endpoint: null
+  prometheus_enabled: true
+
+security:
+  require_auth: true
+  jwt_algorithm: HS256
+  jwt_expiration_hours: 24
+  encrypt_secrets: true
+  secret_key: "${SECRET_KEY}"
+  sandbox_enabled: true
+  allowed_commands: ["qodo", "python", "node", "npm", "git"]
+  blocked_commands: ["rm", "del", "format", "fdisk"]

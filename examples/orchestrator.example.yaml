@@ -1,0 +1,121 @@
+# Example Git+A2A Orchestrator Configuration
+# Copy this to orchestrator.yaml and customize for your environment
+
+git:
+  repo_path: "."
+  default_branch: main
+  remote_url: null  # Set to your Git remote if needed
+  ssh_key_path: null  # Path to SSH key for Git operations
+  lfs_enabled: false
+  lfs_threshold_mb: 10
+
+a2a:
+  registry_url: "https://registry.a2a.dev"
+  api_key: "${A2A_API_KEY}"  # Set via environment variable
+  jwt_secret: "${A2A_JWT_SECRET}"  # Set via environment variable
+  enable_websocket: true
+  connection_timeout: 30
+  max_retries: 3
+  retry_delay: 1.0
+
+agents:
+  registry:
+    # Claude Code API Agent
+    - id: claude-code
+      name: "Claude Code"
+      description: "Claude Code for code generation and architecture"
+      version: "1.0.0"
+      type: api
+      capabilities: ["generate", "architecture"]
+      endpoints:
+        execute: "https://api.anthropic.com/v1/messages"
+        health: "https://api.anthropic.com/v1/health"
+      max_concurrent_tasks: 3
+      timeout_seconds: 1800
+      cost_per_task: 0.01
+      auth_token: "${ANTHROPIC_API_KEY}"
+      enabled: true
+
+    # Qodo CLI Agent
+    - id: qodo-cli
+      name: "Qodo CLI"
+      description: "Qodo CLI for testing and code review"
+      version: "1.0.0"
+      type: cli
+      capabilities: ["test", "review"]
+      endpoints:
+        execute: "cli://qodo"
+        health: "cli://qodo --version"
+      max_concurrent_tasks: 2
+      timeout_seconds: 1800
+      cost_per_task: 0.005
+      command: "qodo"
+      working_dir: "."
+      enabled: true
+
+    # Example Custom Agent (disabled by default)
+    - id: custom-agent
+      name: "Custom Agent"
+      description: "Example custom agent template"
+      version: "1.0.0"
+      type: cli
+      capabilities: ["generate"]
+      endpoints:
+        execute: "cli://my-custom-command"
+        health: "cli://my-custom-command --health"
+      max_concurrent_tasks: 1
+      timeout_seconds: 3600
+      cost_per_task: 0.0
+      command: "my-custom-command"
+      enabled: false
+
+orchestration:
+  max_parallel_tasks: 5
+  task_timeout: 1800
+  default_strategy: first_valid
+  consensus_threshold: 2
+  circuit_breaker_enabled: true
+  failure_threshold: 3
+  recovery_timeout: 300
+  budget_per_task: 5.00
+  monthly_budget: 1000.00
+
+  strategies:
+    first_valid:
+      description: "First passing solution wins"
+      git_strategy: "ours"
+
+    combine_all:
+      description: "Merge all solutions"
+      git_strategy: "octopus"
+
+    quality_weighted:
+      description: "Merge based on test scores"
+      git_strategy: "recursive -X theirs"
+
+logging:
+  level: INFO
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file_path: "logs/orchestrator.log"
+  max_file_size_mb: 10
+  backup_count: 5
+  structured: true
+  log_correlation_id: true
+
+monitoring:
+  enabled: true
+  metrics_port: 9090
+  health_check_port: 8080
+  tracing_enabled: false
+  jaeger_endpoint: null
+  prometheus_enabled: true
+
+security:
+  require_auth: true
+  jwt_algorithm: HS256
+  jwt_expiration_hours: 24
+  encrypt_secrets: true
+  secret_key: "${SECRET_KEY}"
+  sandbox_enabled: true
+  allowed_commands: []
+  blocked_commands: []
