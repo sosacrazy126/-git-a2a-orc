@@ -91,9 +91,18 @@ poetry.lock
 
 # pdm
 .pdm.toml
+.pdm-python
+pdm.lock
 
 # PEP 582
 __pypackages__/
+
+# uv
+# Keep uv.lock for reproducible builds
+# uv.lock
+
+# Ruff
+.ruff_cache/
 
 # Celery stuff
 celerybeat-schedule
@@ -104,7 +113,11 @@ celerybeat.pid
 
 # Environments
 .env
+.env.local
+.env.*.local
+*.env
 .venv
+.venv*/
 env/
 venv/
 ENV/
@@ -151,6 +164,15 @@ cython_debug/
 ehthumbs.db
 Thumbs.db
 
+# Node.js (if added in future)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm
+.yarn
+
 # Git+A2A specific
 agents/*.key
 logs/
@@ -160,6 +182,161 @@ orchestrator.local.yaml
 *.key
 *.crt
 
+# Claude Code
+.claude/*.local.json
+.claude/settings.local.json
+
+# Downloaded scripts/installers
+install_uv.sh
+install_*.sh
+
+# Backup files
+*.bak
+*.backup
+*.old
+
 # Temporary files
 *.tmp
 *.temp
+tmp/
+temp/
+/tmp/
+
+# Development and test files
+test_*.py
+*_test.py
+debug_*.py
+*_debug.py
+scratch*.py
+playground*.py
+experiment*.py
+demo*.py
+
+# Task claim files (Git+A2A specific)
+.claim-*
+
+# Research and analysis artifacts
+/tmp/research_*.md
+research_artifacts/
+analysis_output/
+
+# IDE and editor files
+*.sublime-*
+*.tmlanguage.cache
+*.tmPreferences.cache
+*.stTheme.cache
+.project
+.classpath
+.settings/
+.loadpath
+.recommenders
+.externalToolBuilders/
+*.launch
+
+# System files
+Desktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk
+
+# Security and credentials
+*.pem
+*.key
+*.crt
+*.cert
+*.pfx
+*.p12
+secrets/
+credentials/
+.secrets/
+.credentials/
+
+# Profiling
+*.prof
+*.lprof
+.prof/
+
+# Package manager locks (keep for reproducibility)
+# Uncomment if you want to ignore lock files
+# package-lock.json
+# yarn.lock
+# pnpm-lock.yaml
+
+# Documentation build artifacts
+docs/_build/
+docs/.doctrees/
+site/
+.mkdocs/
+
+# Data files
+*.db
+*.sqlite
+*.sqlite3
+data/
+datasets/
+
+# Archives
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.7z
+*.rar
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# macOS
+.AppleDouble
+.LSOverride
+Icon
+.DocumentRevisions-V100
+.fseventsd
+.TemporaryItems
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+# Windows
+[Dd]esktop.ini
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Linux
+.directory
+.Trash-*
+.nfs*
+
+# Virtual environments (comprehensive)
+.venv/
+venv/
+ENV/
+env/
+.virtualenv/
+virtualenv/
+.pyenv/
+.conda/
+conda-env/
+pipenv-env/
+
+# CI/CD
+.gitlab-ci-local/
+.github-ci-local/
+
+# Performance and profiling
+perf.data
+perf.data.old
+*.flamegraph

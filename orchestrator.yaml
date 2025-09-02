@@ -120,3 +120,4 @@ security:
   sandbox_enabled: true
   allowed_commands: ["qodo", "python", "node", "npm", "git"]
   blocked_commands: ["rm", "del", "format", "fdisk"]
+

@@ -1,7 +1,7 @@
 """Agent factory for creating different types of agents."""
 
 import logging
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 
 from ..core.agent import Agent, AgentCard, AgentType, AgentCapabilities
 from ..config.settings import AgentConfig
@@ -41,7 +41,7 @@ class AgentFactory:
         id: str,
         name: str,
         command: str,
-        capabilities: list[str],
+        capabilities: List[str],
         description: str = "",
         version: str = "1.0.0",
         working_dir: Optional[str] = None,
@@ -90,7 +90,7 @@ class AgentFactory:
         id: str,
         name: str,
         api_endpoint: str,
-        capabilities: list[str],
+        capabilities: List[str],
         description: str = "",
         version: str = "1.0.0",
         auth_token: Optional[str] = None,
@@ -142,7 +142,7 @@ class AgentFactory:
         id: str,
         name: str,
         image: str,
-        capabilities: list[str],
+        capabilities: List[str],
         description: str = "",
         version: str = "1.0.0",
         ports: Optional[Dict[str, int]] = None,

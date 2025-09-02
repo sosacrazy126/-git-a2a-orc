@@ -194,3 +194,4 @@ class QodoAdapter:
         task_caps = set(task.required_capabilities)
 
         return bool(supported_caps & task_caps)
+

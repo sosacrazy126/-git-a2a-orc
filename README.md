@@ -489,5 +489,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 **Ready to revolutionize AI agent collaboration?** 🚀
 
 Start with `git-a2a init` and join the future of distributed AI orchestration!
-#   - g i t - a 2 a - o r c  
+#   - g i t - a 2 a - o r c 
+ 
  # -git-a2a-orc

@@ -2,11 +2,10 @@
 
 import json
 import logging
-import os
-import tempfile
 import uuid
+import subprocess
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional
 
 import git
 from git import Repo, GitCommandError
@@ -85,18 +84,39 @@ class GitStateManager:
 
         Returns True if claim successful, False if already claimed.
         """
-        work_branch = f"work/{agent_id}/{task_sha[:8]}"
+        # Validate inputs
+        if not task_sha or len(task_sha) < 7:
+            raise ValueError(f"Invalid task SHA: {task_sha}")
+        if not agent_id or '/' in agent_id or '..' in agent_id:
+            raise ValueError(f"Invalid agent ID: {agent_id}")
+        
+        # Create branch name based on task SHA only for exclusivity
+        # The branch name determines if a task is claimed
+        work_branch = f"work/task-{task_sha[:8]}"
 
         try:
-            # Try to create branch exclusively
-            self.repo.create_head(work_branch, exclusive=True)
+            # Try to create branch atomically - will fail if exists
+            self.repo.create_head(work_branch)
+            
+            # Store agent info in branch description or commit message
             logger.info(f"Agent {agent_id} claimed task {task_sha} on branch {work_branch}")
+            
+            # Optionally, create a file recording which agent claimed it
+            agent_file = self.working_dir / f".claim-{task_sha[:8]}"
+            agent_file.write_text(agent_id)
+            self.repo.index.add([str(agent_file.relative_to(self.working_dir))])
+            self.repo.index.commit(f"Task {task_sha[:8]} claimed by {agent_id}")
+            
             return True
-
-        except GitCommandError:
-            # Branch already exists - task already claimed
-            logger.debug(f"Task {task_sha} already claimed by another agent")
-            return False
+            
+        except (GitCommandError, OSError) as e:
+            error_msg = str(e)
+            if "already exist" in error_msg or "branch already exists" in error_msg.lower():
+                logger.debug(f"Task {task_sha} already claimed (branch exists)")
+                return False
+            # Re-raise other errors
+            logger.error(f"Failed to claim task {task_sha}: {e}")
+            raise
 
     async def store_task(self, task_data: Dict[str, Any]) -> str:
         """Store task data as Git blob and return SHA.
@@ -106,16 +126,74 @@ class GitStateManager:
         try:
             # Serialize task data
             task_json = json.dumps(task_data, indent=2, default=str)
+            
+            # Use git hash-object to create blob via subprocess for reliability
+            result = subprocess.run(
+                ['git', 'hash-object', '-w', '--stdin'],
+                input=task_json.encode('utf-8'),
+                capture_output=True,
+                cwd=self.repo.working_dir
+            )
+            if result.returncode != 0:
+                raise Exception(f"Failed to create blob: {result.stderr.decode()}")
+            task_sha = result.stdout.decode().strip()
+            
+            # Optionally store reference for later retrieval
+            # This creates a lightweight tag pointing to the blob
+            task_id = task_data.get('id', task_sha[:8])
+            try:
+                self.repo.create_tag(f"task-blob/{task_id}", ref=task_sha)
+            except GitCommandError:
+                # Tag might already exist, which is fine
+                pass
 
-            # Store as blob
-            blob = self.repo.odb.store(task_json.encode('utf-8'))
-
-            logger.debug(f"Stored task as blob: {blob.hexsha}")
-            return blob.hexsha
+            logger.debug(f"Stored task as blob: {task_sha}")
+            return task_sha
 
         except Exception as e:
             logger.error(f"Failed to store task: {e}")
             raise
+
+    async def retrieve_task(self, task_sha: str) -> Dict[str, Any]:
+        """Retrieve task data from Git blob by SHA.
+        
+        Args:
+            task_sha: The SHA-1 hash of the task blob
+            
+        Returns:
+            The task data dictionary
+            
+        Raises:
+            KeyError: If the blob doesn't exist
+        """
+        try:
+            # Use git cat-file to read the blob
+            task_json = self.repo.git.cat_file('-p', task_sha)
+            return json.loads(task_json)
+            
+        except GitCommandError as e:
+            if "Not a valid object name" in str(e) or "bad file" in str(e).lower():
+                raise KeyError(f"Task blob {task_sha} not found")
+            logger.error(f"Failed to retrieve task {task_sha}: {e}")
+            raise
+
+    async def retrieve_task_by_id(self, task_id: str) -> Optional[Dict[str, Any]]:
+        """Retrieve task data by task ID using tag reference.
+        
+        Args:
+            task_id: The task ID
+            
+        Returns:
+            The task data dictionary or None if not found
+        """
+        try:
+            # Try to find the tag
+            tag_name = f"task-blob/{task_id}"
+            task_sha = self.repo.git.rev_parse(tag_name)
+            return await self.retrieve_task(task_sha)
+        except (GitCommandError, KeyError):
+            logger.debug(f"Task {task_id} not found")
+            return None
 
     async def commit_artifact(
         self,
